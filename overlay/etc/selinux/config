@@ -1,0 +1,6 @@
+# SELinux, as Fedora runs it: the targeted policy, enforcing. The root starts permissive only
+# until orchard-selinux-relabel has labelled its files once (/.autorelabel: the installer writes
+# files from outside, without labels); that service then sets SELINUX=enforcing here, for every
+# start after.
+SELINUX=permissive
+SELINUXTYPE=targeted

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Label the root's files for Fedora's SELinux policy once, then enforce from the next start.
+#
+# The installer writes the root, the kernel package and the account from outside, where no
+# SELinux runs, so they come without labels; the root carries Fedora's mark for that,
+# /.autorelabel. Fedora's own relabel (its generator, masked here) labels them in a start of
+# its own and then restarts, and a restart lands a tethered Apple device in iOS. So this labels
+# them during the first start that runs SELinux, in permissive mode (/etc/selinux/config),
+# without a restart, and sets SELINUX=enforcing for every start after it. Later marks (a start
+# without SELinux, fixfiles onboot) are handled the same way.
+set -eu
+mark=/.autorelabel
+# -x: the root file system only, not /boot (FAT, no labels), /proc, /sys or /run.
+/usr/sbin/restorecon -R -F -x /
+sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+/usr/sbin/restorecon -F /etc/selinux/config
+rm -f "$mark"
+sync
+echo 'SELinux labels set; enforcing from the next start'

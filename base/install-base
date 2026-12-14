@@ -1,0 +1,85 @@
+#!/bin/sh
+# Fedora's base: Fedora 45 from Fedora's own signed mirrors, installed with dnf into
+# /fedroot. Fedora's packages as they are, systemd, no kernel: the installer installs
+# orchard's kernel package with rpm -i. build.py adds the overlay. ORCHARD_KEY names the public
+# key of Orchard's dnf repository (build_base.py hands it over).
+set -eu
+test -s "$ORCHARD_KEY"
+release=45
+root=/fedroot
+rm -rf "$root"
+mkdir -p "$root/proc" "$root/dev"
+# /proc: mounted fresh for the packages' scripts, never bind-mounted from outside; /sys not at all.
+# /dev gets only the four nodes the scripts use, never the outside /dev: made with mknod as root
+# (CI), or, in a rootless container where mknod is refused, each one node file bound on its own.
+nodes='null:3 zero:5 random:8 urandom:9'
+mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+retire() {
+  for node in $nodes; do umount "$root/dev/${node%:*}" 2>/dev/null || :; done
+  umount "$root/proc" 2>/dev/null || :
+}
+trap retire EXIT
+for node in $nodes; do
+  name=${node%:*}
+  if ! mknod -m 666 "$root/dev/$name" c 1 "${node#*:}" 2>/dev/null; then
+    : > "$root/dev/$name"
+    mount --bind "/dev/$name" "$root/dev/$name"
+  fi
+done
+# What the system and the installer's finishing step need: systemd as init; Fedora's
+# openssh-server for SSH, systemd-networkd for the USB network, iwd for Wi-Fi with
+# systemd-resolved for its DNS (all come up on every boot); rpm (the installer installs the
+# kernel package with it) and dnf (updates); python3 (the finishing program and the console
+# helpers); e2fsprogs (resize2fs), dosfstools (the check of /boot), shadow-utils' chpasswd,
+# openssl, tzdata for the time zone; sudo for the one user; util-linux's mount, diffutils' cmp
+# and gawk, which orchard's boot-entries (the kernel package's scripts) calls, besides
+# coreutils; Fedora's targeted SELinux policy, enforcing, and policycoreutils' restorecon,
+# which labels the root on its first start (orchard-selinux-relabel).
+# generic-release in place of fedora-release, and no fedora-logos: Fedora's rules for a
+# Fedora Remix (https://fedoraproject.org/wiki/Remix). No kernel, initramfs or firmware:
+# orchard's kernel package brings its own, with the regulatory database.
+dnf --assumeyes --installroot="$root" --releasever="$release" --use-host-config \
+  --repo=fedora --repo=updates \
+  --setopt=install_weak_deps=False --setopt=keepcache=False \
+  --exclude='fedora-release*' --exclude='fedora-logos*' --exclude='kernel*' \
+  install \
+  generic-release systemd systemd-udev systemd-networkd systemd-resolved openssh-server sudo \
+  iwd rpm dnf5 python3 kmod iproute iputils e2fsprogs dosfstools util-linux util-linux-core \
+  diffutils gawk coreutils procps-ng shadow-utils passwd ca-certificates tzdata openssl less nano \
+  selinux-policy-targeted policycoreutils glibc-minimal-langpack glibc-langpack-en
+chroot "$root" useradd --create-home --uid 1000 --user-group --groups wheel --shell /bin/bash tablet
+# No mail spool: nothing delivers mail here, and the user owns only its home.
+rm -f "$root/var/spool/mail/tablet"
+chroot "$root" systemctl enable sshd.service systemd-networkd.service systemd-resolved.service \
+  iwd.service serial-getty@ttyGS0.service
+chroot "$root" systemctl disable systemd-networkd-wait-online.service
+# iwd hands its DNS servers to systemd-resolved, whose stub /etc/resolv.conf names.
+ln -sfn ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
+# Fedora's rpm checks every package's signature: the root trusts Orchard's key for the kernel
+# package as it trusts Fedora's for Fedora's.
+rpmkeys --root="$root" --import "$ORCHARD_KEY"
+rpm --root="$root" -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE} %{ARCH}\n' | LC_ALL=C sort \
+  > "$root/etc/fedora-packages.lock"
+retire
+trap - EXIT
+# No host state or credentials: SSH host keys come on first boot (Fedora's sshd-keygen), the
+# machine ID too (an empty /etc/machine-id: systemd's first boot); no package caches or logs.
+rm -f "$root"/etc/ssh/ssh_host_* "$root"/dev/null "$root"/dev/zero "$root"/dev/random "$root"/dev/urandom
+: > "$root/etc/machine-id"
+rm -rf "$root"/var/cache/dnf/* "$root"/var/cache/libdnf5/* "$root"/var/log/dnf* "$root"/tmp/* "$root"/var/tmp/*
+test "$(readlink "$root/lib")" = usr/lib
+test "$(readlink "$root/bin")" = usr/bin
+test "$(readlink "$root/sbin")" = usr/sbin
+test -x "$root/usr/bin/rpm"
+test -x "$root/usr/sbin/resize2fs"
+test -x "$root/usr/sbin/fsck.vfat"
+test -x "$root/usr/sbin/chpasswd"
+test -x "$root/usr/sbin/sshd"
+test -x "$root/usr/libexec/iwd"
+test -x "$root/usr/sbin/restorecon"
+test -x "$root/usr/lib/systemd/systemd"
+grep -qx 'SELINUX=enforcing' "$root/etc/selinux/config"
+! grep -q '^kernel' "$root/etc/fedora-packages.lock"
+! grep -q '^fedora-release' "$root/etc/fedora-packages.lock"
+test ! -e "$root/usr/lib/modules" || test -z "$(ls -A "$root/usr/lib/modules")"
+test -z "$(ls "$root/proc")"

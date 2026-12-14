@@ -1,0 +1,9 @@
+Default project license: GPL-2.0-or-later (LICENSE).
+Fedora's packages, which the base is built from, keep their own licenses (each package's
+License tag, rpm -q --qf '%{LICENSE}\n' NAME, and /usr/share/licenses in the root).
+keys/orchardlinux-packages-rpm.asc: the public key of OrchardLinux/packages' dnf repository.
+Fedora and the Fedora Remix design are trademarks of Red Hat, Inc. This is a Fedora Remix, not
+an official Fedora release, and no endorsement is implied.
+boot/artwork/: the Fedora Remix logo by the Fedora Design Team, under CC-BY-SA 4.0
+(https://gitlab.com/fedora/design/team/logos/fedora-project-logos), used unchanged under
+Fedora's secondary trademark usage guidelines; its source: boot/artwork/source.json.

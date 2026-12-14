@@ -1,0 +1,16 @@
+[Unit]
+Description=Label every file for SELinux once, then enforce from the next start
+Documentation=file:///usr/libexec/orchard-selinux-relabel
+# Fedora's mark, /.autorelabel: in the root as built, and set again by Fedora's
+# selinux-autorelabel-mark on every start without SELinux, or by fixfiles onboot. Only with a
+# kernel that runs SELinux; until then the mark stays and waits for one.
+ConditionSecurity=selinux
+ConditionPathExists=/.autorelabel
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/orchard-selinux-relabel
+
+[Install]
+WantedBy=multi-user.target

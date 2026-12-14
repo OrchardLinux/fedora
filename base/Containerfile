@@ -1,0 +1,5 @@
+# Fedora 45, the official image (its arm64 member), in which install-base runs dnf with
+# --installroot. The root it builds comes from Fedora's signed mirrors, not from this image.
+# install-base mounts a fresh /proc in the root it builds, so the recipe runs with that privilege:
+# build_base.py runs it in a privileged container locally, or natively as root in a chroot.
+FROM docker.io/library/fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c

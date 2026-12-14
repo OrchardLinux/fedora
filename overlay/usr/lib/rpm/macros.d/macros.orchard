@@ -1,0 +1,3 @@
+# /etc/os-release is this system's own (Fedora Remix, not generic-release's "Generic"): rpm
+# leaves that path alone when generic-release is updated.
+%_netsharedpath /etc/os-release

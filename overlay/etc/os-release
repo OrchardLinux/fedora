@@ -1,0 +1,10 @@
+NAME="Fedora Remix"
+VERSION="45 (Orchard)"
+ID=fedora-remix
+ID_LIKE=fedora
+VERSION_ID=45
+PRETTY_NAME="Fedora Remix 45 (Orchard)"
+ANSI_COLOR="0;38;2;81;162;218"
+HOME_URL="https://github.com/OrchardLinux/fedora"
+SUPPORT_URL="https://github.com/OrchardLinux/fedora"
+BUG_REPORT_URL="https://github.com/OrchardLinux/fedora/issues"

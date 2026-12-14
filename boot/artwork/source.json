@@ -1,0 +1,8 @@
+{
+  "url": "https://gitlab.com/fedora/design/team/logos/fedora-project-logos/-/raw/e7ee4e88ac5b43a1acf2ab39157b63c80e8093f2/brand-book-assets/logo-svgs/fedora_remix.svg",
+  "sha256": "d6a06ce30e12cc50d9d786ad0f9836ea2aae872399973b8ed58021ca99dc554a",
+  "license": "CC-BY-SA-4.0, the Fedora Design Team's fedora-project-logos repository (its LICENSE: \"licensed under the CC-BY-SA 4.0 license, excepting for the Fedora which are trademark Red Hat\")",
+  "attribution": "Fedora Remix logo by the Fedora Design Team. Fedora and the Fedora Remix design are trademarks of Red Hat, Inc.",
+  "trademark": "Fedora's secondary trademark usage guidelines, \"The Fedora Remix Design: Usage Guidelines\": the design \"can be used without permission to mark content that is derived in part from Fedora\"; colours from its palette, never on a similarly coloured background, never rearranged, resized only with all proportions kept (https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines). \"You can call your product a Fedora Remix without even asking\", with fedora-release and fedora-logos replaced by generic equivalents (https://fedoraproject.org/wiki/Remix).",
+  "adaptation": "None: the SVG as published, rendered whole (its square canvas, colours and proportions unchanged) on black."
+}
