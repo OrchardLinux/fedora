@@ -51,7 +51,7 @@ PROJECT = Path(__file__).resolve().parent
 BOOT_ENTRIES_COMMANDS = ('sh', 'awk', 'tr', 'cat', 'cp', 'mv', 'rm', 'mkdir', 'rmdir', 'od', 'dd', 'cmp',
                          'sha256sum', 'wc', 'head', 'sort', 'sync', 'printf', 'uname', 'mount', 'rpm')
 # Fedora's packages the system and the install need (etc/fedora-packages.lock, from the rpm database).
-PACKAGES = ('generic-release', 'systemd', 'systemd-networkd', 'systemd-resolved', 'openssh-server', 'iwd',
+PACKAGES = ('generic-release', 'systemd', 'systemd-networkd', 'systemd-resolved', 'openssh-server', 'iwd', 'bluez',
             'sudo', 'rpm', 'dnf5', 'python3', 'e2fsprogs', 'dosfstools', 'shadow-utils', 'selinux-policy-targeted',
             'policycoreutils')
 # A Fedora Remix carries no Fedora branding packages (https://fedoraproject.org/wiki/Remix), and
@@ -153,6 +153,13 @@ def audit_fedora(directory, manifest):
     assert 'EnableNetworkConfiguration=true' in iwd and 'NameResolvingService=systemd' in iwd
     assert entries['etc/resolv.conf'][2] == '../run/systemd/resolve/stub-resolv.conf'
     assert 'usr/libexec/iwd' in entries
+    # Bluetooth keyboards: BlueZ, started once the kernel registers a controller (bluetooth.target),
+    # with bluetoothctl for orchard's orchard-pair, which the kernel package brings.
+    assert entries[WANTS + 'bluetooth.target.wants/bluetooth.service'][2].endswith('lib/systemd/system/bluetooth.service')
+    assert 'usr/libexec/bluetooth/bluetoothd' in entries and 'usr/bin/bluetoothctl' in entries
+    # The console's touch keyboard is orchard's platform service too: no copy, no mask, no display manager.
+    assert not [name for name in entries if 'orchard-keyboard' in name], 'orchard-keyboard belongs to the kernel package'
+    assert WANTS + 'display-manager.service' not in entries
     for unit in ('orchard-platform.service', 'orchard-splash.service', 'orchard-ready.service',
                  'orchard-selinux-relabel.service'):
         assert entries[WANTS + 'multi-user.target.wants/' + unit][2] == '/usr/lib/systemd/system/' + unit

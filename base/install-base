@@ -34,7 +34,9 @@ done
 # openssl, tzdata for the time zone; sudo for the one user; util-linux's mount, diffutils' cmp
 # and gawk, which orchard's boot-entries (the kernel package's scripts) calls, besides
 # coreutils; Fedora's targeted SELinux policy, enforcing, and policycoreutils' restorecon,
-# which labels the root on its first start (orchard-selinux-relabel).
+# which labels the root on its first start (orchard-selinux-relabel). bluez: Bluetooth keyboards,
+# paired with orchard's orchard-pair (its bluetoothctl); bluetooth.target starts bluetoothd once the
+# kernel registers a controller.
 # generic-release in place of fedora-release, and no fedora-logos: Fedora's rules for a
 # Fedora Remix (https://fedoraproject.org/wiki/Remix). No kernel, initramfs or firmware:
 # orchard's kernel package brings its own, with the regulatory database.
@@ -44,14 +46,14 @@ dnf --assumeyes --installroot="$root" --releasever="$release" --use-host-config 
   --exclude='fedora-release*' --exclude='fedora-logos*' --exclude='kernel*' \
   install \
   generic-release systemd systemd-udev systemd-networkd systemd-resolved openssh-server sudo \
-  iwd rpm dnf5 python3 kmod iproute iputils e2fsprogs dosfstools util-linux util-linux-core \
+  iwd bluez rpm dnf5 python3 kmod iproute iputils e2fsprogs dosfstools util-linux util-linux-core \
   diffutils gawk coreutils procps-ng shadow-utils passwd ca-certificates tzdata openssl less nano \
   selinux-policy-targeted policycoreutils glibc-minimal-langpack glibc-langpack-en
 chroot "$root" useradd --create-home --uid 1000 --user-group --groups wheel --shell /bin/bash tablet
 # No mail spool: nothing delivers mail here, and the user owns only its home.
 rm -f "$root/var/spool/mail/tablet"
 chroot "$root" systemctl enable sshd.service systemd-networkd.service systemd-resolved.service \
-  iwd.service serial-getty@ttyGS0.service
+  iwd.service bluetooth.service serial-getty@ttyGS0.service
 chroot "$root" systemctl disable systemd-networkd-wait-online.service
 # iwd hands its DNS servers to systemd-resolved, whose stub /etc/resolv.conf names.
 ln -sfn ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"

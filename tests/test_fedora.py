@@ -51,7 +51,8 @@ def fake_base(path, lock=LOCK):
         'etc/hostname': b'builder\n',
         **{name: b'#!/bin/sh\n' for name in ('usr/bin/resize2fs', 'usr/bin/fsck.vfat', 'usr/bin/chpasswd',
                                              'usr/bin/openssl', 'usr/bin/python3', 'usr/bin/sshd',
-                                             'usr/libexec/iwd', 'usr/bin/restorecon', 'usr/bin/loginctl')},
+                                             'usr/libexec/iwd', 'usr/bin/restorecon', 'usr/bin/loginctl',
+                                             'usr/libexec/bluetooth/bluetoothd', 'usr/bin/bluetoothctl')},
         **{'usr/bin/' + name: b'#!/bin/sh\n' for name in audit.BOOT_ENTRIES_COMMANDS if name != 'rpm'},
     }
     links = {'lib': 'usr/lib', 'bin': 'usr/bin', 'sbin': 'usr/sbin', 'usr/sbin': 'bin',
@@ -61,7 +62,8 @@ def fake_base(path, lock=LOCK):
              WANTS + 'getty.target.wants/serial-getty@ttyGS0.service': '/usr/lib/systemd/system/serial-getty@.service',
              **{WANTS + 'multi-user.target.wants/' + unit: '/usr/lib/systemd/system/' + unit
                 for unit in ('sshd.service', 'systemd-networkd.service', 'iwd.service')},
-             WANTS + 'sysinit.target.wants/systemd-resolved.service': '/usr/lib/systemd/system/systemd-resolved.service'}
+             WANTS + 'sysinit.target.wants/systemd-resolved.service': '/usr/lib/systemd/system/systemd-resolved.service',
+             WANTS + 'bluetooth.target.wants/bluetooth.service': '/usr/lib/systemd/system/bluetooth.service'}
     with tarfile.open(path, 'w:gz') as archive:
         def add(name, kind=tarfile.DIRTYPE, data=b'', link='', mode=0o755):
             member = tarfile.TarInfo(name)
@@ -254,7 +256,7 @@ class FedoraBase(unittest.TestCase):
             if '--bind' in line:
                 self.assertEqual(line.strip(), 'mount --bind "/dev/$name" "$root/dev/$name"')
         install = recipe[recipe.index('  install \\'):recipe.index('chroot "$root" useradd')]
-        for package in ('generic-release', 'iwd', 'openssh-server', 'systemd-networkd', 'selinux-policy-targeted',
+        for package in ('generic-release', 'iwd', 'bluez', 'openssh-server', 'systemd-networkd', 'selinux-policy-targeted',
                         'rpm', 'dnf5'):
             self.assertIn(' ' + package + ' ', install + ' ')
         for package in ('kernel', 'fedora-release', 'fedora-logos', 'linux-firmware', 'dracut'):
