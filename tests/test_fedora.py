@@ -51,7 +51,7 @@ def fake_base(path, lock=LOCK):
         'etc/hostname': b'builder\n',
         **{name: b'#!/bin/sh\n' for name in ('usr/bin/resize2fs', 'usr/bin/fsck.vfat', 'usr/bin/chpasswd',
                                              'usr/bin/openssl', 'usr/bin/python3', 'usr/bin/sshd',
-                                             'usr/libexec/iwd', 'usr/bin/restorecon')},
+                                             'usr/libexec/iwd', 'usr/bin/restorecon', 'usr/bin/loginctl')},
         **{'usr/bin/' + name: b'#!/bin/sh\n' for name in audit.BOOT_ENTRIES_COMMANDS if name != 'rpm'},
     }
     links = {'lib': 'usr/lib', 'bin': 'usr/bin', 'sbin': 'usr/sbin', 'usr/sbin': 'bin',
@@ -171,6 +171,13 @@ class FedoraRelease(unittest.TestCase):
             output, _, _ = release(Path(directory))
             rewrite(output, lambda m: 'serial-getty' not in m.name)
             with self.assertRaises(KeyError):
+                audit.audit(output)
+
+    def test_the_audit_refuses_a_root_without_loginctl_for_the_buttons_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, _, _ = release(Path(directory))
+            rewrite(output, lambda m: m.name != 'usr/bin/loginctl')
+            with self.assertRaises(AssertionError):
                 audit.audit(output)
 
     def test_the_audit_refuses_a_root_without_wifi(self):
