@@ -61,8 +61,11 @@ def native_root(work):
         resolver.write_bytes(Path('/etc/resolv.conf').read_bytes())
         # Match a build container's pseudo-filesystems without exposing host
         # block devices. These mounts are retired before the public tar export.
+        # /proc is writable, as in a container: once selinux-policy is in the root,
+        # systemd-sysusers labels the files it writes there (/proc/self/attr/fscreate),
+        # which a read-only /proc refuses with EROFS.
         for name, filesystem, options in (('dev', 'tmpfs', 'mode=755,nosuid,noexec'),
-                                           ('proc', 'proc', 'ro,nosuid,nodev,noexec'),
+                                           ('proc', 'proc', 'nosuid,nodev,noexec'),
                                            ('sys', 'sysfs', 'ro,nosuid,nodev,noexec')):
             target = root / name
             target.mkdir(exist_ok=True)
