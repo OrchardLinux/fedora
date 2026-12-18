@@ -36,7 +36,7 @@ def audit(directory):
 # its packages in fedora-aarch64-rpms) and its key, as the Fedora contract writes them.
 ORCHARD_REPO = ('[orchard]\nname=Orchard packages\n'
                 'baseurl=https://github.com/OrchardLinux/packages/releases/download/fedora-aarch64/\n'
-                'gpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux\n')
+                'gpgcheck=1\nrepo_gpgcheck=0\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux\n')
 KEY_PATH = 'etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux'
 # Its fingerprint (OrchardLinux/packages docs/signing.md): imported in the root's rpm database, whose
 # rpm checks every package's signature, the kernel package's too.

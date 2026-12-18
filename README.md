@@ -22,9 +22,11 @@ systems shows Fedora Remix on a 32-bit device as not available, with that reason
   `boot-entries`, which writes the boot entry. The package has no dependencies, so the
   audit checks that the root has every command that script calls.
 - **Orchard's dnf repository.** `/etc/yum.repos.d/orchard.repo` lists it
-  (`https://github.com/OrchardLinux/packages/releases/download/fedora-aarch64/`), packages
-  and index signed with `keys/orchardlinux-packages-rpm.asc` (OrchardLinux/packages
-  `keys/`, fingerprint `8DA0844AD924D272ED9F375EC7D2699FBC632327`), which the root trusts
+  (`https://github.com/OrchardLinux/packages/releases/download/fedora-aarch64/`), its
+  packages signed with `keys/orchardlinux-packages-rpm.asc` (OrchardLinux/packages
+  `keys/`, fingerprint `8DA0844AD924D272ED9F375EC7D2699FBC632327`) and its index not
+  checked (`repo_gpgcheck=0`), as in Fedora's own repositories. orchard's kernel packages
+  own the file from their first install on. The root trusts the key
   as `/etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux` and in its rpm database (Fedora's rpm
   checks every package's signature, the kernel package's too). `dnf upgrade` then keeps
   the kernel updated like any other package.

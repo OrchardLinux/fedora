@@ -48,9 +48,11 @@ SPLASH_PATH = 'usr/share/orchard/splash'
 
 
 def repository():
-    """Orchard's dnf repository, as the contract writes it: packages and index signed."""
+    """Orchard's dnf repository, as Fedora's own (fedora-repos): packages signed (gpgcheck), the index not
+    checked (repo_gpgcheck=0). Byte for byte the file each orchard kernel package owns (OrchardLinux/packages),
+    so installing one takes it over without a .rpmorig."""
     return ('[orchard]\nname=Orchard packages\nbaseurl=' + REPOSITORY + '\n'
-            'gpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///' + KEY_PATH + '\n')
+            'gpgcheck=1\nrepo_gpgcheck=0\ngpgkey=file:///' + KEY_PATH + '\n')
 
 
 def overlay(version, splash):
