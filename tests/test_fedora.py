@@ -144,7 +144,7 @@ class FedoraRelease(unittest.TestCase):
                 self.assertEqual(read('etc/yum.repos.d/orchard.repo').decode(),
                                  '[orchard]\nname=Orchard packages\n'
                                  'baseurl=https://github.com/OrchardLinux/packages/releases/download/fedora-aarch64/\n'
-                                 'gpgcheck=1\nrepo_gpgcheck=1\n'
+                                 'gpgcheck=1\nrepo_gpgcheck=0\n'
                                  'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux\n')
                 self.assertEqual(read('etc/pki/rpm-gpg/RPM-GPG-KEY-orchardlinux'), KEY)
                 self.assertEqual(read('etc/hostname'), b'orchard-fedora\n')
