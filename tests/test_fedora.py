@@ -112,11 +112,16 @@ def release(output, version='0.1.0', lock=LOCK):
     return release, record, fedora.manifests(release, version, root)
 
 
-def rewrite(output, keep):
-    """Rewrite the release's root with only the members KEEP accepts, and its record to match."""
+def rewrite(output, keep, change=lambda member, data: data):
+    """Rewrite the release's root with only the members KEEP accepts, their contents passed through
+    CHANGE, and its record to match."""
     path = output / 'rootfs.tar.gz'
     with tarfile.open(path) as archive:
         members = [(m, archive.extractfile(m).read() if m.isfile() else None) for m in archive if keep(m)]
+    members = [(m, change(m, data) if data is not None else None) for m, data in members]
+    for member, data in members:
+        if data is not None:
+            member.size = len(data)
     with tarfile.open(path, 'w:gz') as archive:
         for member, data in members:
             archive.addfile(member, io.BytesIO(data) if data is not None else None)
@@ -179,6 +184,15 @@ class FedoraRelease(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output, _, _ = release(Path(directory))
             rewrite(output, lambda m: m.name != 'usr/bin/loginctl')
+            with self.assertRaises(AssertionError):
+                audit.audit(output)
+
+    def test_the_audit_refuses_a_usb_network_that_stores_its_dhcp_lease(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, _, _ = release(Path(directory))
+            usb = 'usr/lib/systemd/network/50-orchard-usb.network'
+            rewrite(output, lambda m: True,
+                    lambda m, data: data.replace(b'PersistLeases=no\n', b'') if m.name == usb else data)
             with self.assertRaises(AssertionError):
                 audit.audit(output)
 
