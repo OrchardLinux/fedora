@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -27,6 +28,12 @@ RECIPE = PROJECT / 'base'
 KEY = PROJECT / 'keys/orchardlinux-packages-rpm.asc'
 # Where the recipe leaves the root inside the build image.
 ROOT = '/fedroot'
+# The root as a tar, with the file capabilities its packages set (shadow's newuidmap and newgidmap,
+# ...): rpm wrote them as security.capability, which tar keeps only when asked, in a POSIX archive.
+# Only those: the build host's SELinux labels have no place in the root. No per-file atime, ctime or
+# sub-second mtime records, so the archive is otherwise as before.
+EXPORT = ['tar', '--numeric-owner', '--one-file-system', '--format=posix',
+          '--pax-option=delete=atime,delete=ctime,delete=mtime', '--xattrs', '--xattrs-include=security.capability']
 # Per userspace architecture: the receipt's description. 64-bit only: Fedora has no 32-bit ARM
 # version (Fedora 37 ended it).
 ARCHITECTURES = {'aarch64': 'Fedora 45 aarch64 by dnf --installroot, signed Fedora mirrors'}
@@ -128,13 +135,13 @@ def main():
         work = Path(temp)
         if args.native:
             root, image = native_root(work)
-            command = ['tar', '--numeric-owner', '--one-file-system', '-C', str(root), '-cf', '-', '.']
+            command = [*EXPORT, '-C', str(root), '-cf', '-', '.']
         else:
             # The pinned image runs the recipe and hands only the root it made out, as a tar on
             # stdout (the recipe's own output goes to stderr). Its mounts stay in the container.
             image = pinned(RECIPE)
             script = ('exec 3>&1 1>&2\n' + recipe() +
-                      f'\ntar --numeric-owner --one-file-system -C {ROOT} -cf - . >&3\n')
+                      f'\n{shlex.join(EXPORT)} -C {ROOT} -cf - . >&3\n')
             # The pinned digest names Fedora's multi-architecture image: the platform picks arm64 from
             # it, whichever variant of it the host's image store happens to hold.
             command = ['podman', 'run', '--rm', '--privileged', '--platform', 'linux/arm64', image,
